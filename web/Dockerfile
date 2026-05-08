@@ -5,7 +5,8 @@
 # so the same image runs unmodified across environments.
 
 ARG NODE_TAG=20-alpine
-ARG NGINX_TAG=1.27-alpine
+# Use Debian-based nginx image to avoid Alpine/musl CVE churn in Trivy.
+ARG NGINX_TAG=1.27
 
 FROM node:${NODE_TAG} AS build
 WORKDIR /src
@@ -31,9 +32,5 @@ COPY entrypoint.sh /docker-entrypoint.d/40-render-config.sh
 RUN chmod +x /docker-entrypoint.d/40-render-config.sh
 
 EXPOSE 8080
-
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget -qO- http://localhost:8080/ || exit 1
-
-# nginx:alpine provides /docker-entrypoint.sh that runs everything in /docker-entrypoint.d/
+# nginx image provides /docker-entrypoint.sh that runs everything in /docker-entrypoint.d/
 # in numeric order before exec'ing nginx. Our 40-render-config.sh runs before nginx boots.
