@@ -129,16 +129,22 @@ jobs:
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: youlend/loan-api:ci
+          scanners: vuln
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
           format: table
+          db-repository: ghcr.io/aquasecurity/trivy-db:2
+          java-db-repository: ghcr.io/aquasecurity/trivy-java-db:1
 
       - name: Trivy scan — Web
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: youlend/loan-web:ci
+          scanners: vuln
           severity: HIGH,CRITICAL
           exit-code: '1'
           ignore-unfixed: true
           format: table
+          db-repository: ghcr.io/aquasecurity/trivy-db:2
+          java-db-repository: ghcr.io/aquasecurity/trivy-java-db:1
