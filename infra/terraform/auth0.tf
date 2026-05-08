@@ -10,9 +10,9 @@
 ################################################################################
 
 resource "auth0_client" "loan_spa" {
-  name        = "${var.project}-spa"
-  description = "YouLend Loan SPA — take-home demo"
-  app_type    = "spa"
+  name            = "${var.project}-spa"
+  description     = "YouLend Loan SPA — take-home demo"
+  app_type        = "spa"
   is_first_party  = true
   oidc_conformant = true
 
@@ -43,7 +43,7 @@ resource "auth0_client" "loan_spa" {
   ]
 
   jwt_configuration {
-    alg = "RS256"
+    alg                 = "RS256"
     lifetime_in_seconds = 36000
   }
 }
