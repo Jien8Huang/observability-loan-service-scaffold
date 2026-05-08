@@ -1,6 +1,7 @@
 using FluentAssertions;
 using YouLend.LoanApi.Models;
 using YouLend.LoanApi.Stores;
+using Xunit;
 
 namespace YouLend.LoanApi.Tests;
 

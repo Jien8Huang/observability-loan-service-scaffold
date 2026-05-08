@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using YouLend.LoanApi.Models;
+using Xunit;
 
 namespace YouLend.LoanApi.Tests;
 
