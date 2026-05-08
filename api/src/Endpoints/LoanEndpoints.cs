@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using YouLend.LoanApi.Models;
 using YouLend.LoanApi.Stores;
+using System.ComponentModel.DataAnnotations;
 
 namespace YouLend.LoanApi.Endpoints;
 
@@ -42,6 +43,18 @@ public static class LoanEndpoints
         ILoanStore store,
         ILogger<Loan> logger)
     {
+        var validationResults = new List<ValidationResult>();
+        if (!Validator.TryValidateObject(request, new ValidationContext(request), validationResults, validateAllProperties: true))
+        {
+            var errors = validationResults
+                .GroupBy(r => r.MemberNames.FirstOrDefault() ?? string.Empty)
+                .ToDictionary(
+                    g => string.IsNullOrWhiteSpace(g.Key) ? "request" : g.Key,
+                    g => g.Select(r => r.ErrorMessage ?? "Invalid value").ToArray());
+
+            return TypedResults.ValidationProblem(errors);
+        }
+
         var loanId = string.IsNullOrWhiteSpace(request.LoanId)
             ? Guid.NewGuid().ToString("N")
             : request.LoanId;
