@@ -1,0 +1,37 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "youlend-loan.name" . }}
+  labels:
+    {{- include "youlend-loan.labels" . | nindent 4 }}
+  annotations:
+    # Annotation prefixes for the AWS Load Balancer Controller. Verify against
+    # the controller's current docs at apply time — names have shifted between
+    # major versions.
+    alb.ingress.kubernetes.io/scheme: {{ .Values.ingress.scheme | quote }}
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: {{ .Values.ingress.listenPorts | quote }}
+    alb.ingress.kubernetes.io/certificate-arn: {{ .Values.ingress.certificateArn | quote }}
+    alb.ingress.kubernetes.io/ssl-redirect: {{ .Values.ingress.sslRedirect | quote }}
+    alb.ingress.kubernetes.io/healthcheck-path: /
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "15"
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=60
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          # All public traffic routes to the SPA pod. The SPA's nginx serves the SPA
+          # at `/` and proxies `/api/*` to the API Service in-cluster (with the `/api`
+          # prefix stripped). This avoids ALB's lack of native path rewriting and means
+          # the .NET API serves unprefixed routes (`/loans`, `/health`) in every env.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "youlend-loan.name" . }}-web
+                port:
+                  number: {{ .Values.web.service.port }}
+{{- end }}

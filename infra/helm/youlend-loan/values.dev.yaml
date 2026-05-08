@@ -1,0 +1,42 @@
+################################################################################
+# KinD / local-dev overrides. Used by `make up-kind`.
+# Disables ALB Ingress (KinD has no ALB controller) and slims pod resources.
+################################################################################
+
+global:
+  env: local
+
+ingress:
+  enabled: false # KinD has no ALB controller; use kubectl port-forward to reach services
+
+api:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+  podDisruptionBudget:
+    minAvailable: 0
+
+web:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  podDisruptionBudget:
+    minAvailable: 0
+  config:
+    auth0Domain: not-set.auth0.com
+    auth0ClientId: not-set
+    apiBaseUrl: http://localhost:5000
+
+# OTel disabled locally — no Datadog Agent in the KinD cluster.
+otel:
+  enabled: false

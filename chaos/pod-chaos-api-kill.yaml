@@ -1,0 +1,21 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: api-pod-kill
+  namespace: default
+spec:
+  # `pod-kill` deletes the targeted pod; the Deployment controller spins a replacement.
+  # `mode: one` selects a single pod from the matching set per execution.
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces:
+      - default
+    labelSelectors:
+      app.kubernetes.io/name: youlend-loan
+      app.kubernetes.io/component: api
+  duration: 60s
+# We do NOT use the legacy `spec.scheduler.cron` field (removed in chaos-mesh v2.x).
+# The orchestrator script `scripts/chaos-experiment.sh` re-applies this resource
+# in a 5×60s loop instead — keeps the spec simple and the orchestration in bash
+# rather than in YAML.

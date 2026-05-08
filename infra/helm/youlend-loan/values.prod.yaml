@@ -1,0 +1,26 @@
+################################################################################
+# Production overrides — values applied on top of values.yaml when deploying
+# to EKS via `helm upgrade --install -f values.prod.yaml`.
+# CI substitutes image tags via `--set image.api.tag=$SHA` etc.
+################################################################################
+
+global:
+  env: prod
+
+# Update host + certificateArn at first apply with terraform output values.
+ingress:
+  enabled: true
+  host: REPLACE_ME.example.com
+  certificateArn: arn:aws:acm:eu-west-2:REPLACE_ME:certificate/REPLACE_ME
+
+api:
+  replicas: 2
+  env:
+    allowedOrigin: https://REPLACE_ME.example.com
+
+web:
+  replicas: 2
+  config:
+    auth0Domain: REPLACE_ME.eu.auth0.com
+    auth0ClientId: REPLACE_ME
+    apiBaseUrl: /api

@@ -1,0 +1,36 @@
+**/.git
+**/.gitignore
+**/.vscode
+**/.idea
+**/.DS_Store
+
+# .NET
+**/bin
+**/obj
+**/*.user
+**/.vs
+
+# Node / Angular
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/npm-debug.log*
+
+# Terraform
+**/.terraform
+**/*.tfstate*
+**/*.tfplan
+
+# Repo-only artifacts
+docs/
+infra/
+chaos/
+load/
+observability/
+scripts/
+kind/
+*.md
+LICENSE
+
+# Tests stay; they're built and run separately

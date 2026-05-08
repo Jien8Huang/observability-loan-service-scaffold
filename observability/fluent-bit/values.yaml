@@ -1,0 +1,120 @@
+################################################################################
+# Fluent Bit DaemonSet — JSON-stdout log shipping to Datadog with trace↔log
+# correlation preserved.
+#
+# The filter chain is the bit that has to work end-to-end:
+#   1. tail        — pick up /var/log/containers/*.log (CRI multiline)
+#   2. kubernetes  — enrich with pod/namespace/container metadata
+#   3. parser      — lift the application's nested JSON payload to top-level
+#   4. modify      — defense-in-depth ensuring dd.* keys exist with consistent shape
+#   5. datadog     — ship to https://http-intake.logs.datadoghq.eu
+#
+# If R19 (trace↔log correlation in Datadog UI) doesn't link on first attempt,
+# the trace_id encoding is the most-likely cause. See RUNBOOK.md "Trace ↔ Log
+# Correlation" decision tree.
+################################################################################
+
+kind: DaemonSet
+
+# Tolerate the cluster's standard taints so logs from system pods are also captured.
+tolerations:
+  - operator: Exists
+
+env:
+  - name: DD_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: dd-secret
+        key: api-key
+
+config:
+  service: |
+    [SERVICE]
+        Daemon          Off
+        Flush           5
+        Log_Level       info
+        Parsers_File    parsers.conf
+        Parsers_File    custom_parsers.conf
+        HTTP_Server     On
+        HTTP_Listen     0.0.0.0
+        HTTP_Port       2020
+        Health_Check    On
+
+  inputs: |
+    [INPUT]
+        Name              tail
+        Path              /var/log/containers/*.log
+        multiline.parser  docker, cri
+        Tag               kube.*
+        Mem_Buf_Limit     50MB
+        Skip_Long_Lines   On
+        Refresh_Interval  10
+
+  filters: |
+    [FILTER]
+        Name                kubernetes
+        Match               kube.*
+        Kube_URL            https://kubernetes.default.svc:443
+        Kube_CA_File        /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        Kube_Token_File     /var/run/secrets/kubernetes.io/serviceaccount/token
+        Kube_Tag_Prefix     kube.var.log.containers.
+        Merge_Log           On
+        Merge_Log_Trim      On
+        Keep_Log            Off
+        K8S-Logging.Parser  On
+        K8S-Logging.Exclude On
+        Annotations         Off
+        Labels              On
+
+    [FILTER]
+        Name        modify
+        Match       kube.*
+        Rename      trace_id     dd.trace_id
+        Rename      span_id      dd.span_id
+        Hard_rename Off
+
+    [FILTER]
+        Name           lua
+        Match          kube.*
+        script         enrich.lua
+        call           enrich
+
+  customParsers: |
+    [PARSER]
+        Name        json
+        Format      json
+        Time_Key    time
+        Time_Format %Y-%m-%dT%H:%M:%S.%LZ
+        Time_Keep   On
+
+  outputs: |
+    [OUTPUT]
+        Name              datadog
+        Match             *
+        Host              http-intake.logs.datadoghq.eu
+        TLS               on
+        compress          gzip
+        apikey            ${DD_API_KEY}
+        dd_service        youlend-loan
+        dd_source         csharp
+        dd_tags           env:prod,project:youlend-takehome
+        provider          ecs
+
+  # Lua filter: enrich every record with dd.service derived from the pod's
+  # `tags.datadoghq.com/service` label, so api pods and web pods get distinct
+  # service tags without per-output config.
+  extraFiles:
+    enrich.lua: |
+      function enrich(tag, ts, record)
+        local k8s = record["kubernetes"]
+        if k8s and k8s["labels"] then
+          local labels = k8s["labels"]
+          local svc = labels["tags.datadoghq.com/service"]
+          if svc then record["dd.service"] = svc end
+          local env = labels["tags.datadoghq.com/env"]
+          if env then record["dd.env"] = env end
+          local ver = labels["tags.datadoghq.com/version"]
+          if ver then record["dd.version"] = ver end
+        end
+        return 1, ts, record
+      end

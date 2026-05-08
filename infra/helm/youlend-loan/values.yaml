@@ -1,0 +1,83 @@
+################################################################################
+# Default values for the youlend-loan chart.
+# Overridden by values.prod.yaml (EKS production) and values.dev.yaml (KinD).
+################################################################################
+
+# Global tags propagated to env vars and Datadog/OTel resource attributes.
+# Critical: image.api.tag is the SINGLE SOURCE OF TRUTH for the version string
+# that flows into DD_VERSION (API pod env), the Fluent Bit dd_tags, and the
+# image: line. Misalignment silently breaks Datadog's `version:` filter joins.
+global:
+  service: youlend-loan
+  env: prod
+  team: platform
+  region: eu-west-2
+  ddSite: datadoghq.eu
+
+ingress:
+  enabled: true
+  className: alb
+  host: REPLACE_ME.example.com
+  certificateArn: REPLACE_ME
+  scheme: internet-facing
+  listenPorts: '[{"HTTPS":443}]'
+  sslRedirect: "443"
+
+api:
+  name: api
+  image:
+    repository: REPLACE_ME.dkr.ecr.eu-west-2.amazonaws.com/youlend/loan-api
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 2
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  service:
+    port: 8080
+  env:
+    aspnetcoreEnvironment: Production
+    allowedOrigin: "" # set via values.prod.yaml to https://${ingress.host}
+  podDisruptionBudget:
+    minAvailable: 1
+
+web:
+  name: web
+  image:
+    repository: REPLACE_ME.dkr.ecr.eu-west-2.amazonaws.com/youlend/loan-web
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 2
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+  service:
+    port: 8080
+  config:
+    auth0Domain: REPLACE_ME.eu.auth0.com
+    auth0ClientId: REPLACE_ME
+    auth0Audience: ""
+    apiBaseUrl: "/api"
+  podDisruptionBudget:
+    minAvailable: 1
+
+# Datadog Agent (DaemonSet) is installed as a separate Helm release in
+# infra/terraform/datadog-agent.tf. Pods opt into OTLP by reading from
+# the host's IP via the Downward API.
+otel:
+  enabled: true
+  exporterProtocol: http/protobuf
+  hostPort: 4318
+
+# Pod-level labels that surface as Datadog tags via the Datadog Agent's
+# kubelet integration + the dd.* keys on logs (Fluent Bit pipeline).
+labels:
+  app: youlend-loan

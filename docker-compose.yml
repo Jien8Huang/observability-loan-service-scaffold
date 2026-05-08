@@ -1,0 +1,35 @@
+services:
+  api:
+    build:
+      context: ./api
+    ports:
+      - "5000:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      AllowedOrigin: http://localhost:4200
+      DD_SERVICE: youlend-loan-api
+      DD_ENV: local
+      DD_VERSION: dev
+      # OTel exporter not configured locally — traces stay in-process unless an
+      # OTLP collector is running. For full observability locally, run a
+      # standalone Datadog Agent or Grafana stack and set OTEL_EXPORTER_OTLP_ENDPOINT.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: ./web
+    ports:
+      - "4200:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN:-not-set.auth0.com}
+      AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID:-not-set}
+      AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:-}
+      API_BASE_URL: /api
+      API_UPSTREAM: api:8080

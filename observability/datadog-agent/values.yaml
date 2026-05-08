@@ -1,0 +1,84 @@
+################################################################################
+# Datadog Agent Helm values for the YouLend take-home cluster.
+#
+# CRITICAL CONFIG (per planning HIGH-RISK note):
+#   - OTLP gRPC + HTTP receivers are DISABLED by default in the Datadog Helm chart.
+#     They must be explicitly enabled. The .NET API points at the host's IP via
+#     the Downward API and reaches the receiver on host port 4318 (HTTP).
+#   - `containerCollectAll: false` — Fluent Bit (separate Helm release) handles
+#     log collection. If Fluent Bit is cut per the cut-line, flip this to `true`
+#     and accept Datadog Agent's default JSON parsing as a fallback.
+#
+# Confirm value-key paths against the current Datadog Helm chart at apply time —
+# they have shifted across minor versions.
+################################################################################
+
+datadog:
+  apiKeyExistingSecret: dd-secret
+  appKeyExistingSecret: dd-secret
+  site: datadoghq.eu
+
+  clusterName: youlend-takehome
+
+  # Tags every metric/trace/log carries. Pod-level tags from labels override
+  # these for the workload pods.
+  tags:
+    - "team:platform"
+    - "project:youlend-takehome"
+
+  apm:
+    portEnabled: true
+    socketEnabled: false
+    instrumentation:
+      enabled: false # we instrument with OTel SDK, not Datadog auto-injection
+
+  logs:
+    enabled: true
+    containerCollectAll: false
+    containerCollectUsingFiles: true
+
+  # Process + container monitoring for richer dashboards.
+  processAgent:
+    enabled: true
+    processCollection: true
+
+  # Live metrics + container view in Datadog UI.
+  dogstatsd:
+    useHostPort: true
+
+  # OTLP receivers — the part default values miss.
+  otlp:
+    receiver:
+      protocols:
+        grpc:
+          enabled: true
+          endpoint: "0.0.0.0:4317"
+          useHostPort: true
+          hostPort: 4317
+        http:
+          enabled: true
+          endpoint: "0.0.0.0:4318"
+          useHostPort: true
+          hostPort: 4318
+    logs:
+      enabled: false
+
+  # Kubernetes integration auto-discovers the cluster's pods/services.
+  kubelet:
+    tlsVerify: false # required on EKS where the kubelet uses self-signed cert
+
+agents:
+  useHostNetwork: false
+  useConfigMap: false
+  rbac:
+    create: true
+
+clusterAgent:
+  enabled: true
+  replicas: 1
+  metricsProvider:
+    enabled: true
+  rbac:
+    create: true
+  admissionController:
+    enabled: false # not using auto-injection (we use OTel SDK)

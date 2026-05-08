@@ -1,0 +1,16 @@
+apiVersion: v2
+name: youlend-loan
+description: |
+  YouLend Loan Service — .NET 8 Minimal API + Angular SPA, deployed as two
+  Deployments behind one ALB Ingress. Take-home submission for the YouLend
+  Observability Platform Engineer role.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/REPLACE_ME/youlend-loan-takehome
+maintainers:
+  - name: takehome-candidate
+keywords:
+  - youlend
+  - loans
+  - takehome
