@@ -22,6 +22,13 @@ RUN dotnet publish src/LoanApi.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_RUNTIME_TAG} AS runtime
 WORKDIR /app
 
+# Pull in upstream security fixes for Debian packages present in the base image.
+# This reduces Trivy findings where a fixed version already exists.
+USER root
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 # Run as non-root for least privilege. UID 1000 matches the base image's `app` user
 # in 8.0 ASP.NET runtime images.
 USER app

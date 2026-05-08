@@ -20,6 +20,12 @@ RUN npm run build -- --configuration=production
 FROM nginx:${NGINX_TAG} AS runtime
 WORKDIR /usr/share/nginx/html
 
+# Pull in upstream security fixes for Debian packages present in the base image.
+# This reduces Trivy findings where a fixed version already exists.
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 # nginx.conf is rendered from a template by /docker-entrypoint.d/40-render-config.sh
 # at container start so API_UPSTREAM (and runtime Auth0 config) can come from env.
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
