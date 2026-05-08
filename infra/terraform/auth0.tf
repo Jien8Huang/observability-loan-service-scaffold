@@ -13,7 +13,7 @@ resource "auth0_client" "loan_spa" {
   name        = "${var.project}-spa"
   description = "YouLend Loan SPA — take-home demo"
   app_type    = "spa"
-  is_first_party = true
+  is_first_party  = true
   oidc_conformant = true
 
   callbacks = [
