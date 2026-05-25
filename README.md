@@ -1,4 +1,4 @@
-# YouLend Loan Service — Take-Home Submission
+# YouLend Loan Service
 
 > A deployed-on-EKS, OpenTelemetry-instrumented, chaos-tested loan microservice.
 >
